@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Node-RED: Presentación Interactiva - CINEII LATAM 2026</title>
+    <!-- Tailwind CSS para diseño moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Fira+Code:wght@400;500&display=swap');
+        
+        :root {
+            --nr-red: #d60000;
+            --nr-light: #ffffff;
+            --nr-bg: #f8fafc;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--nr-light);
+            color: #1e293b;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        .node-red-grid {
+            background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        .shadow-soft {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+        }
+
+        .card-white {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            transition: all 0.3s ease;
+        }
+
+        .card-white:hover {
+            border-color: var(--nr-red);
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Nav Buttons */
+        .nav-btn {
+            @apply px-4 py-2 rounded-lg font-bold text-xs uppercase tracking-wider transition-all duration-300;
+            border: 1px solid transparent;
+        }
+        .nav-btn:hover {
+            @apply bg-red-50 text-red-600 border-red-100;
+        }
+
+        /* Back to Top Button style */
+        .back-to-top {
+            @apply mt-12 flex items-center justify-center gap-2 text-slate-400 hover:text-red-600 font-bold text-xs uppercase tracking-widest transition-all duration-300 cursor-pointer;
+        }
+
+        /* Animación de líneas de flujo */
+        @keyframes flow {
+            from { stroke-dashoffset: 20; }
+            to { stroke-dashoffset: 0; }
+        }
+
+        .flow-line {
+            stroke-dasharray: 5;
+            animation: flow 1s linear infinite;
+            display: none;
+        }
+
+        .active-flow {
+            display: block;
+            stroke: var(--nr-red);
+        }
+
+        /* Gauge estilo claro */
+        .gauge-container {
+            width: 120px;
+            height: 60px;
+            overflow: hidden;
+            position: relative;
+        }
+        .gauge-body {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: #f1f5f9;
+            border: 10px solid #e2e8f0;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        .gauge-fill {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 10px solid transparent;
+            border-top-color: var(--nr-red);
+            border-right-color: var(--nr-red);
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: rotate(calc(-45deg + (var(--val) * 1.8deg)));
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Switch Estilizado */
+        .switch-input:checked + .switch-label {
+            background-color: var(--nr-red);
+        }
+        .switch-input:checked + .switch-label::after {
+            transform: translateX(1.5rem);
+        }
+
+        .pulse-red {
+            animation: pulse-red 2s infinite;
+        }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(214, 0, 0, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(214, 0, 0, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(214, 0, 0, 0); }
+        }
+
+        .cineii-tag {
+            font-weight: 800;
+            color: var(--nr-red);
+            letter-spacing: -0.02em;
+        }
+    </style>
+</head>
+<body class="node-red-grid">
+
+    <!-- Navegación Superior -->
+    <nav class="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-xl px-6 py-3 flex justify-between items-center border-b border-slate-200 shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="bg-red-600 p-2 rounded-lg shadow-lg shadow-red-200">
+                <i class="fa-solid fa-diagram-project text-white text-lg"></i>
+            </div>
+            <div class="flex flex-col leading-none">
+                <span class="text-lg font-black tracking-tighter text-slate-800 uppercase">Node-RED</span>
+                <span class="text-[9px] cineii-tag">𝗖𝗜𝗡𝗘𝗜𝗜 𝗟𝗔𝗧𝗔𝗠 2026</span>
+            </div>
+        </div>
+        
+        <div class="hidden lg:flex items-center gap-2">
+            <button onclick="scrollToSection('conceptos')" class="nav-btn text-slate-500">
+                <i class="fa-solid fa-lightbulb mr-2"></i>Conceptos
+            </button>
+            <button onclick="scrollToSection('demo')" class="nav-btn text-slate-500">
+                <i class="fa-solid fa-play mr-2"></i>Simulador
+            </button>
+            <button onclick="scrollToSection('ecosistema')" class="nav-btn text-slate-500">
+                <i class="fa-solid fa-chart-pie mr-2"></i>Dashboard
+            </button>
+            <button onclick="scrollToSection('industria')" class="nav-btn text-slate-500">
+                <i class="fa-solid fa-industry mr-2"></i>Industria 4.0
+            </button>
+            <div class="h-6 w-[1px] bg-slate-200 mx-2"></div>
+            <button onclick="scrollToSection('intro')" class="bg-slate-900 text-white px-5 py-2 rounded-lg font-bold text-xs uppercase tracking-widest hover:bg-red-600 transition-colors shadow-lg">
+                Inicio
+            </button>
+        </div>
+
+        <div class="lg:hidden text-slate-800">
+            <i class="fa-solid fa-bars-staggered text-xl"></i>
+        </div>
+    </nav>
+
+    <!-- Contenido Principal -->
+    <main class="pt-20 pb-12">
+        
+        <!-- Hero Section -->
+        <section id="intro" class="min-h-[90vh] flex flex-col justify-center items-center text-center px-4 relative">
+            <div class="max-w-4xl relative z-10">
+                <div class="flex flex-col items-center mb-6">
+                    <span class="cineii-tag text-sm mb-2">𝗖𝗜𝗡𝗘𝗜𝗜 𝗟𝗔𝗧𝗔𝗠 2026</span>
+                    <div class="inline-block px-4 py-1.5 text-sm font-bold tracking-widest text-red-600 uppercase bg-red-50 rounded-full border border-red-100">
+                        Ecosistema de Automatización
+                    </div>
+                </div>
+                <h1 class="text-6xl md:text-8xl font-black mb-8 text-slate-900 leading-none tracking-tighter">
+                    El Lenguaje Visual de la <span class="text-red-600">Industria</span>
+                </h1>
+                <p class="text-xl text-slate-500 mb-12 max-w-2xl mx-auto leading-relaxed font-medium">
+                    Conecta hardware, APIs y servicios en línea. La herramienta definitiva para la transformación digital y el IoT en el marco de 𝗖𝗜𝗡𝗘𝗜𝗜 𝗟𝗔𝗧𝗔𝗠.
+                </p>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-3xl mx-auto mb-16">
+                    <button onclick="scrollToSection('conceptos')" class="group p-6 bg-white border border-slate-200 rounded-3xl shadow-sm hover:border-red-500 hover:shadow-xl hover:shadow-red-50 transition-all duration-300 transform hover:-translate-y-2">
+                        <i class="fa-solid fa-book-open text-2xl text-slate-400 group-hover:text-red-600 mb-3 block"></i>
+                        <span class="text-sm font-bold text-slate-700">Teoría</span>
+                    </button>
+                    <button onclick="scrollToSection('demo')" class="group p-6 bg-white border border-slate-200 rounded-3xl shadow-sm hover:border-red-500 hover:shadow-xl hover:shadow-red-50 transition-all duration-300 transform hover:-translate-y-2">
+                        <i class="fa-solid fa-vial text-2xl text-slate-400 group-hover:text-red-600 mb-3 block"></i>
+                        <span class="text-sm font-bold text-slate-700">Simulador</span>
+                    </button>
+                    <button onclick="scrollToSection('ecosistema')" class="group p-6 bg-white border border-slate-200 rounded-3xl shadow-sm hover:border-red-500 hover:shadow-xl hover:shadow-red-50 transition-all duration-300 transform hover:-translate-y-2">
+                        <i class="fa-solid fa-table-columns text-2xl text-slate-400 group-hover:text-red-600 mb-3 block"></i>
+                        <span class="text-sm font-bold text-slate-700">Dashboard</span>
+                    </button>
+                    <button onclick="scrollToSection('industria')" class="group p-6 bg-white border border-slate-200 rounded-3xl shadow-sm hover:border-red-500 hover:shadow-xl hover:shadow-red-50 transition-all duration-300 transform hover:-translate-y-2">
+                        <i class="fa-solid fa-robot text-2xl text-slate-400 group-hover:text-red-600 mb-3 block"></i>
+                        <span class="text-sm font-bold text-slate-700">Industria</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="w-full max-w-5xl px-4 text-center">
+                <div class="p-3 bg-white rounded-[3rem] shadow-2xl border border-slate-100 overflow-hidden inline-block relative">
+                    <img src="https://nodered.org/about/resources/media/node-red-editor.png" alt="[Imagen de la interfaz de Node-RED]" class="rounded-[2.5rem] max-h-[450px] w-full object-cover">
+                </div>
+            </div>
+        </section>
+
+        <!-- Conceptos Clave -->
+        <section id="conceptos" class="py-32 px-6 bg-slate-50/50">
+            <div class="max-w-6xl mx-auto text-center">
+                <span class="cineii-tag text-xs mb-2 block tracking-widest uppercase">𝗖𝗜𝗡𝗘𝗜𝗜 𝗟𝗔𝗧𝗔𝗠 2026</span>
+                <h2 class="text-4xl font-black mb-4 text-slate-900 tracking-tight">Conceptos Fundamentales</h2>
+                <div class="w-16 h-2 bg-red-600 mx-auto mb-20 rounded-full"></div>
+                <div class="grid md:grid-cols-3 gap-10">
+                    <div class="card-white p-12 rounded-[2.5rem] text-left relative overflow-hidden group">
+                        <div class="absolute -right-4 -top-4 w-24 h-24 bg-red-50 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
+                        <div class="relative z-10">
+                            <div class="w-16 h-16 bg-red-600 rounded-2xl flex items-center justify-center mb-8 shadow-lg shadow-red-100">
+                                <i class="fa-solid fa-square text-white text-3xl"></i>
+                            </div>
+                            <h3 class="text-2xl font-black mb-4 text-slate-800">Los Nodos</h3>
+                            <p class="text-slate-500 leading-relaxed font-medium">Pequeñas piezas de software con funciones específicas que procesan datos de entrada para generar salidas.</p>
+                        </div>
+                    </div>
+                    <div class="card-white p-12 rounded-[2.5rem] text-left relative overflow-hidden group">
+                        <div class="absolute -right-4 -top-4 w-24 h-24 bg-red-50 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
+                        <div class="relative z-10">
+                            <div class="w-16 h-16 bg-red-600 rounded-2xl flex items-center justify-center mb-8 shadow-lg shadow-red-100">
+                                <i class="fa-solid fa-share-nodes text-white text-3xl"></i>
+                            </div>
+                            <h3 class="text-2xl font-black mb-4 text-slate-800">Los Flujos</h3>
+                            <p class="text-slate-500 leading-relaxed font-medium">La red lógica que creas al conectar los nodos. Representa el camino del dato a través de tu sistema.</p>
+                        </div>
+                    </div>
+                    <div class="card-white p-12 rounded-[2.5rem] text-left relative overflow-hidden group">
+                        <div class="absolute -right-4 -top-4 w-24 h-24 bg-red-50 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
+                        <div class="relative z-10">
+                            <div class="w-16 h-16 bg-red-600 rounded-2xl flex items-center justify-center mb-8 shadow-lg shadow-red-100">
+                                <i class="fa-solid fa-envelope text-white text-3xl"></i>
+                            </div>
+                            <h3 class="text-2xl font-black mb-4 text-slate-800">El Objeto MSG</h3>
+                            <p class="text-slate-500 leading-relaxed font-medium">El estándar JSON de comunicación. <code class="text-red-600 font-bold">msg.payload</code> es el corazón de la información.</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Botón Regresar -->
+                <div onclick="scrollToSection('intro')" class="back-to-top">
+                    <i class="fa-solid fa-chevron-up"></i> Regresar al Inicio
+                </div>
+            </div>
+        </section>
+
+        <!-- Simulador Interactivo -->
+        <section id="demo" class="py-32 px-6">
+            <div class="max-w-5xl mx-auto">
+                <div class="text-center mb-20">
+                    <span class="cineii-tag text-xs mb-2 block tracking-widest uppercase">𝗖𝗜𝗡𝗘𝗜𝗜 𝗟𝗔𝗧𝗔𝗠 2026</span>
+                    <h2 class="text-5xl font-black mb-6 text-slate-900 tracking-tight">Simulador de Lógica</h2>
+                    <p class="text-slate-500 font-medium">Haz clic en "INJECT" para ver la propagación del flujo de datos.</p>
+                </div>
+
+                <div class="bg-white rounded-[3rem] p-16 relative overflow-hidden h-[500px] flex items-center justify-around border border-slate-100 shadow-2xl">
+                    <svg class="absolute inset-0 w-full h-full pointer-events-none" id="svg-flow">
+                        <path id="path1" d="M 250 250 L 450 250" fill="transparent" stroke="#f1f5f9" stroke-width="8" stroke-linecap="round" />
+                        <path id="path2" d="M 550 250 L 750 250" fill="transparent" stroke="#f1f5f9" stroke-width="8" stroke-linecap="round" />
+                        <path id="active1" class="flow-line" d="M 250 250 L 450 250" fill="transparent" stroke-width="8" stroke-linecap="round" />
+                        <path id="active2" class="flow-line" d="M 550 250 L 750 250" fill="transparent" stroke-width="8" stroke-linecap="round" />
+                    </svg>
+
+                    <div id="node-inject" onclick="triggerFlow()" class="cursor-pointer z-10 bg-white border-2 border-blue-500 p-8 rounded-[2rem] shadow-xl hover:shadow-2xl hover:border-blue-700 hover:-translate-y-2 transition-all active:scale-95 group">
+                        <div class="flex items-center gap-5">
+                            <div class="w-4 h-4 rounded-full bg-blue-500 animate-pulse"></div>
+                            <div>
+                                <div class="text-xs text-blue-500 font-black uppercase tracking-widest">Input</div>
+                                <div class="text-xl font-black text-slate-800">INJECT</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="node-function" class="z-10 bg-white border-2 border-amber-500 p-8 rounded-[2rem] shadow-xl">
+                        <div class="flex items-center gap-5">
+                            <i class="fa-solid fa-code text-amber-500 text-2xl"></i>
+                            <div>
+                                <div class="text-xs text-amber-500 font-black uppercase tracking-widest">Process</div>
+                                <div class="text-xl font-black text-slate-800">FUNCTION</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="node-debug" class="z-10 bg-white border-2 border-green-500 p-8 rounded-[2rem] shadow-xl">
+                        <div class="flex items-center gap-5">
+                            <i class="fa-solid fa-bug text-green-500 text-2xl"></i>
+                            <div>
+                                <div class="text-xs text-green-500 font-black uppercase tracking-widest">Output</div>
+                                <div class="text-xl font-black text-slate-800">DEBUG</div>
+                            </div>
+                        </div>
+                        <div id="debug-output" class="mt-4 text-xs code-font text-slate-400 font-bold">Status: Ready</div>
+                    </div>
+                </div>
+
+                <div class="mt-12 bg-slate-900 rounded-[2.5rem] p-10 shadow-2xl overflow-hidden border border-slate-800">
+                    <div class="flex justify-between items-center mb-8">
+                        <div class="flex items-center gap-4">
+                            <div class="flex gap-1.5">
+                                <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                                <div class="w-3 h-3 rounded-full bg-amber-500"></div>
+                                <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                            </div>
+                            <span class="text-xs font-black text-slate-500 uppercase tracking-[0.2em]">Console Debugger</span>
+                        </div>
+                        <button onclick="clearLogs()" class="text-[10px] text-slate-400 hover:text-white uppercase font-black tracking-widest transition-colors">Limpiar Historial</button>
+                    </div>
+                    <div id="console-logs" class="h-40 overflow-y-auto code-font text-sm space-y-4 px-2">
+                        <div class="text-slate-600 font-medium opacity-50 italic">// Esperando eventos de entrada...</div>
+                    </div>
+                </div>
+
+                <!-- Botón Regresar -->
+                <div onclick="scrollToSection('intro')" class="back-to-top">
+                    <i class="fa-solid fa-chevron-up"></i> Regresar al Inicio
+                </div>
+            </div>
+        </section>
+
+        <!-- Visualización y Dashboard -->
+        <section id="ecosistema" class="py-32 px-6 bg-slate-50">
+            <div class="max-w-6xl mx-auto text-center lg:text-left">
+                <div class="grid lg:grid-cols-2 gap-20 items-center">
+                    <div>
+                        <span class="cineii-tag text-xs mb-2 block tracking-widest uppercase text-center lg:text-left">𝗖𝗜𝗡𝗘𝗜𝗜 𝗟𝗔𝗧𝗔𝗠 2026</span>
+                        <div class="w-12 h-1 bg-red-600 mb-8 rounded-full mx-auto lg:mx-0"></div>
+                        <h2 class="text-5xl font-black mb-8 text-slate-900 leading-none">Dashboard <br><span class="text-red-600">Interactivos</span></h2>
+                        <p class="text-slate-600 mb-12 text-lg leading-relaxed font-medium">
+                            Construye interfaces de control sin código. El módulo Dashboard te permite visualizar datos y controlar sistemas desde cualquier dispositivo móvil o PC.
+                        </p>
+                        <div class="grid sm:grid-cols-2 gap-6">
+                            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4 justify-center lg:justify-start">
+                                <i class="fa-solid fa-chart-line text-blue-600 text-xl"></i>
+                                <span class="font-bold text-slate-700 text-sm">Monitorización</span>
+                            </div>
+                            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4 justify-center lg:justify-start">
+                                <i class="fa-solid fa-sliders text-red-600 text-xl"></i>
+                                <span class="font-bold text-slate-700 text-sm">Control OT</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-12 rounded-[3.5rem] border border-slate-100 shadow-2xl space-y-12">
+                        <div class="flex justify-between items-center border-b border-slate-50 pb-8 text-left">
+                            <h3 class="font-black text-slate-900 tracking-tight uppercase text-xs">Unidad de Energía #01</h3>
+                            <span class="text-[10px] font-black bg-green-100 text-green-700 px-4 py-1.5 rounded-full tracking-widest">ACTIVA</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-10">
+                            <div class="flex flex-col items-center">
+                                <span class="text-[10px] font-black text-slate-400 uppercase mb-6 tracking-[0.2em]">Potencia</span>
+                                <div class="gauge-container scale-125">
+                                    <div class="gauge-body"></div>
+                                    <div id="gauge-fill" class="gauge-fill" style="--val: 30;"></div>
+                                </div>
+                                <span id="gauge-text" class="text-4xl font-black text-slate-900 mt-10 tracking-tighter">3.0 kW</span>
+                            </div>
+
+                            <div class="flex flex-col items-center justify-between py-2">
+                                <span class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">Estado</span>
+                                <div id="status-bulb" class="w-20 h-20 bg-slate-50 rounded-[2rem] flex items-center justify-center text-slate-200 transition-all duration-700 border border-slate-50">
+                                    <i class="fa-solid fa-bolt-lightning text-3xl"></i>
+                                </div>
+                                <div class="relative inline-block w-14 h-7 mt-4">
+                                    <input type="checkbox" id="pump-switch" onchange="togglePump(this)" class="switch-input opacity-0 w-0 h-0">
+                                    <label for="pump-switch" class="switch-label absolute cursor-pointer top-0 left-0 right-0 bottom-0 bg-slate-200 rounded-full transition-all duration-500 before:absolute before:content-[''] before:h-5 before:w-5 before:left-1 before:bottom-1 before:bg-white before:rounded-full before:transition-all"></label>
+                                </div>
+                            </div>
+
+                            <div class="col-span-2 bg-slate-50/50 p-8 rounded-3xl">
+                                <span class="text-[10px] font-black text-slate-400 uppercase block mb-8 tracking-[0.2em]">Historial Consumo (24h)</span>
+                                <div class="flex items-end gap-3 h-28">
+                                    <div id="bar-1" class="bg-slate-200 hover:bg-red-600 w-full rounded-xl transition-all duration-700" style="height: 40%"></div>
+                                    <div id="bar-2" class="bg-slate-200 hover:bg-red-600 w-full rounded-xl transition-all duration-700" style="height: 70%"></div>
+                                    <div id="bar-3" class="bg-red-600 w-full rounded-xl transition-all duration-700" style="height: 55%"></div>
+                                    <div id="bar-4" class="bg-slate-200 hover:bg-red-600 w-full rounded-xl transition-all duration-700" style="height: 90%"></div>
+                                    <div id="bar-5" class="bg-slate-200 hover:bg-red-600 w-full rounded-xl transition-all duration-700" style="height: 25%"></div>
+                                    <div id="bar-6" class="bg-slate-200 hover:bg-red-600 w-full rounded-xl transition-all duration-700" style="height: 65%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Botón Regresar -->
+                <div onclick="scrollToSection('intro')" class="back-to-top lg:justify-start">
+                    <i class="fa-solid fa-chevron-up"></i> Regresar al Inicio
+                </div>
+            </div>
+        </section>
+
+        <!-- Industria 4.0 / Fábrica Conectada -->
+        <section id="industria" class="py-32 px-6 bg-white overflow-hidden">
+            <div class="max-w-6xl mx-auto">
+                <div class="text-center mb-24">
+                    <span class="cineii-tag text-xs mb-2 block tracking-widest uppercase">𝗖𝗜𝗡𝗘𝗜𝗜 𝗟𝗔𝗧𝗔𝗠 2026</span>
+                    <h2 class="text-5xl font-black text-slate-900 mb-6 tracking-tight">Industria 4.0</h2>
+                    <p class="text-slate-500 max-w-2xl mx-auto font-medium text-lg">Node-RED integra la tecnología de operaciones (OT) con la de información (IT) en 𝗖𝗜𝗡𝗘𝗜𝗜 𝗟𝗔𝗧𝗔𝗠.</p>
+                </div>
+
+                <div class="grid lg:grid-cols-12 gap-16 items-center">
+                    <div class="lg:col-span-7 relative">
+                        <div class="relative bg-slate-100 rounded-[4rem] p-4 shadow-2xl overflow-hidden border border-slate-50">
+                            <img src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&q=80&w=1000" alt="[Imagen de fábrica digital conectada]" class="rounded-[3.5rem] w-full h-[500px] object-cover">
+                            <div class="absolute top-1/4 left-12 bg-white/95 backdrop-blur p-5 rounded-3xl shadow-2xl flex items-center gap-4 border border-red-50 pulse-red">
+                                <div class="w-12 h-12 bg-red-600 rounded-2xl flex items-center justify-center text-white">
+                                    <i class="fa-solid fa-microchip text-xl"></i>
+                                </div>
+                                <div class="text-left">
+                                    <div class="text-[10px] font-black text-red-600 uppercase tracking-widest">Sistemas OT</div>
+                                    <div class="text-sm font-black text-slate-800 tracking-tight">OPC UA / Modbus</div>
+                                </div>
+                            </div>
+                            <div class="absolute bottom-1/4 right-12 bg-white/95 backdrop-blur p-5 rounded-3xl shadow-2xl flex items-center gap-4 border border-blue-50">
+                                <div class="w-12 h-12 bg-blue-600 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-blue-100">
+                                    <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+                                </div>
+                                <div class="text-left">
+                                    <div class="text-[10px] font-black text-blue-600 uppercase tracking-widest">Sistemas IT</div>
+                                    <div class="text-sm font-black text-slate-800 tracking-tight">MQTT / REST API</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5 space-y-10 text-left">
+                        <div class="group">
+                            <div class="flex items-center gap-4 mb-3">
+                                <div class="w-10 h-10 bg-red-50 text-red-600 rounded-xl flex items-center justify-center font-black text-sm transition-colors group-hover:bg-red-600 group-hover:text-white">01</div>
+                                <h4 class="font-black text-xl text-slate-800 tracking-tight">Mantenimiento Predictivo</h4>
+                            </div>
+                            <p class="text-slate-500 font-medium leading-relaxed pl-14">Reduce paradas no programadas analizando patrones de datos industriales en tiempo real.</p>
+                        </div>
+                        <div class="group">
+                            <div class="flex items-center gap-4 mb-3">
+                                <div class="w-10 h-10 bg-red-50 text-red-600 rounded-xl flex items-center justify-center font-black text-sm transition-colors group-hover:bg-red-600 group-hover:text-white">02</div>
+                                <h4 class="font-black text-xl text-slate-800 tracking-tight">Trazabilidad en la Nube</h4>
+                            </div>
+                            <p class="text-slate-500 font-medium leading-relaxed pl-14">Conecta los datos de producción directamente con ERPs y bases de datos centralizadas.</p>
+                        </div>
+                        <div class="group">
+                            <div class="flex items-center gap-4 mb-3">
+                                <div class="w-10 h-10 bg-red-50 text-red-600 rounded-xl flex items-center justify-center font-black text-sm transition-colors group-hover:bg-red-600 group-hover:text-white">03</div>
+                                <h4 class="font-black text-xl text-slate-800 tracking-tight">Eficiencia OEE</h4>
+                            </div>
+                            <p class="text-slate-500 font-medium leading-relaxed pl-14">Visualiza el rendimiento global de tus activos y optimiza el consumo energético.</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Botón Regresar -->
+                <div onclick="scrollToSection('intro')" class="back-to-top">
+                    <i class="fa-solid fa-chevron-up"></i> Regresar al Inicio
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-24 px-6 bg-white border-t border-slate-50 text-center">
+        <div class="max-w-4xl mx-auto">
+            <div class="bg-slate-900 text-white p-16 rounded-[4rem] shadow-3xl relative overflow-hidden text-center">
+                <div class="absolute -right-20 -top-20 w-64 h-64 bg-red-600 rounded-full blur-[100px] opacity-20"></div>
+                <div class="relative z-10 flex flex-col items-center">
+                    <span class="cineii-tag text-red-500 text-sm mb-4">𝗖𝗜𝗡𝗘𝗜𝗜 𝗟𝗔𝗧𝗔𝗠 2026</span>
+                    <h3 class="text-4xl font-black mb-6 tracking-tight">Transforma tu Negocio hoy</h3>
+                    <p class="text-slate-400 text-lg mb-10 max-w-xl mx-auto">Node-RED es Open Source y cuenta con una de las comunidades más grandes del sector industrial.</p>
+                    <a href="https://nodered.org" target="_blank" class="bg-red-600 text-white px-12 py-5 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-white hover:text-red-600 transition-all duration-500 shadow-xl shadow-red-900/20">Desplegar ahora</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts de Interactividad -->
+    <script>
+        function scrollToSection(id) {
+            const element = document.getElementById(id);
+            if (element) {
+                const headerOffset = 80;
+                const elementPosition = element.getBoundingClientRect().top;
+                const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+
+                window.scrollTo({
+                    top: offsetPosition,
+                    behavior: "smooth"
+                });
+            }
+        }
+
+        async function triggerFlow() {
+            const l1 = document.getElementById('active1');
+            const l2 = document.getElementById('active2');
+            const debugOut = document.getElementById('debug-output');
+
+            l1.classList.remove('active-flow');
+            l2.classList.remove('active-flow');
+            debugOut.classList.remove('text-green-600');
+            debugOut.classList.add('text-slate-400');
+            debugOut.innerText = "Processing...";
+            
+            addLog("Trigger: Signal injected", "blue");
+            l1.classList.add('active-flow');
+            
+            await new Promise(r => setTimeout(r, 800));
+            
+            addLog("Exec: Function logic applied", "amber");
+            l2.classList.add('active-flow');
+            
+            await new Promise(r => setTimeout(r, 800));
+            
+            const val = (Math.random() * 9 + 1).toFixed(1);
+            debugOut.innerText = "msg.payload: " + val + " kW";
+            debugOut.classList.remove('text-slate-400');
+            debugOut.classList.add('text-green-600', 'font-black');
+            
+            addLog(`DEBUG [CINEII]: Output calculated: ${val} kW`, "green");
+            updateGauge(val);
+        }
+
+        function addLog(text, color) {
+            const consoleLogs = document.getElementById('console-logs');
+            const log = document.createElement('div');
+            const colors = {
+                blue: 'text-blue-400',
+                amber: 'text-amber-400',
+                green: 'text-green-400'
+            };
+            log.className = `border-l-4 pl-4 py-1 ${colors[color] || 'text-slate-400'} text-left`;
+            const time = new Date().toLocaleTimeString([], { hour12: false });
+            log.innerHTML = `<span class="text-slate-700 text-[10px] mr-3 font-black tracking-widest">[${time}]</span> ${text}`;
+            consoleLogs.prepend(log);
+        }
+
+        function clearLogs() {
+            document.getElementById('console-logs').innerHTML = '<div class="text-slate-600 font-medium opacity-50 italic text-left">// Logs despejados...</div>';
+        }
+
+        function updateGauge(val) {
+            const fill = document.getElementById('gauge-fill');
+            const text = document.getElementById('gauge-text');
+            const percentage = val * 10;
+            if(fill) fill.style.setProperty('--val', percentage);
+            if(text) text.innerText = val + " kW";
+        }
+
+        function togglePump(cb) {
+            const bulb = document.getElementById('status-bulb');
+            if (cb.checked) {
+                bulb.classList.remove('bg-slate-50', 'text-slate-200');
+                bulb.classList.add('bg-red-50', 'text-red-600', 'border-red-100', 'shadow-xl', 'shadow-red-50');
+                addLog("COMMAND: Actuator state -> ON", "green");
+            } else {
+                bulb.classList.add('bg-slate-50', 'text-slate-200');
+                bulb.classList.remove('bg-red-50', 'text-red-600', 'border-red-100', 'shadow-xl', 'shadow-red-50');
+                addLog("COMMAND: Actuator state -> OFF", "amber");
+            }
+        }
+
+        setInterval(() => {
+            for(let i=1; i<=6; i++) {
+                const bar = document.getElementById('bar-' + i);
+                if (bar) {
+                    const h = Math.floor(Math.random() * 75 + 15);
+                    bar.style.height = h + "%";
+                    if(h > 85) bar.classList.add('bg-red-600');
+                    else bar.classList.remove('bg-red-600');
+                }
+            }
+        }, 2500);
+
+    </script>
+</body>
+</html>
